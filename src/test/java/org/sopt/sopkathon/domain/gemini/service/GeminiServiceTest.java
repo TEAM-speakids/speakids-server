@@ -177,6 +177,55 @@ class GeminiServiceTest {
         assertThat(result).isSameAs(exception);
     }
 
+    @Test
+    void 돌봄_기록에_동일한_자리표시자가_있어도_재귀_치환하지_않는다() {
+        // given
+        givenAiResponse();
+        String records = RECORDS_PLACEHOLDER + "를 그대로 유지";
+
+        // when
+        geminiService.ask(records);
+
+        // then
+        assertThat(capturePrompt()).containsOnlyOnce(records);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            CONTENTS_PLACEHOLDER,
+            INSTRUCTIONS_PLACEHOLDER,
+            CHILD_NAME_PLACEHOLDER,
+            RECORDS_PLACEHOLDER
+    })
+    void 수정요청에_포함된_자리표시자를_재귀_치환하지_않는다(String placeholder) {
+        // given
+        givenAiResponse();
+        String instruction = placeholder + "라는 문구를 삭제해 주세요.";
+
+        // when
+        geminiService.refine(CONTENTS, instruction);
+
+        // then
+        assertThat(capturePrompt())
+                .containsOnlyOnce(instruction)
+                .containsOnlyOnce(CONTENTS);
+    }
+
+    @Test
+    void 기존_본문에_포함된_수정요청_자리표시자를_그대로_유지한다() {
+        // given
+        givenAiResponse();
+        String contents = CONTENTS + " " + INSTRUCTIONS_PLACEHOLDER;
+
+        // when
+        geminiService.refine(contents, INSTRUCTIONS);
+
+        // then
+        assertThat(capturePrompt())
+                .containsOnlyOnce(contents)
+                .containsOnlyOnce(INSTRUCTIONS);
+    }
+
     // Gemini 정상 응답 설정
     private void givenAiResponse() {
         when(chatModel.call(anyString())).thenReturn(AI_RESPONSE);

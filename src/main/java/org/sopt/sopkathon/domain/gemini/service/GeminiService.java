@@ -5,10 +5,11 @@ import org.springframework.ai.google.genai.GoogleGenAiChatModel;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.PropertyPlaceholderHelper;
 
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Slf4j
 @Service
@@ -19,7 +20,8 @@ public class GeminiService {
     private final String summaryPrompt;
     private final String refinePrompt;
 
-    private static final PropertyPlaceholderHelper PLACEHOLDER_HELPER = new PropertyPlaceholderHelper("{", "}");
+    private static final Pattern PLACEHOLDER_PATTERN =
+            Pattern.compile("\\{([a-zA-Z][a-zA-Z0-9_]*)}");
 
     public GeminiService(
             GoogleGenAiChatModel googleGenAiChatModel,
@@ -61,6 +63,12 @@ public class GeminiService {
 
     private String buildPrompt(String prompt, Map<String, String> variables) {
 
-        return PLACEHOLDER_HELPER.replacePlaceholders(prompt, variables::get);
+        return PLACEHOLDER_PATTERN.matcher(prompt)
+                .replaceAll(match -> {
+                    String key = match.group(1);
+                    String value = variables.getOrDefault(key, match.group());
+
+                    return Matcher.quoteReplacement(value);
+                });
     }
 }
