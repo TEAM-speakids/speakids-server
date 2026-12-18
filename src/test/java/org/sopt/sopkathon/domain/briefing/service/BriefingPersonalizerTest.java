@@ -124,4 +124,67 @@ class BriefingPersonalizerTest {
         assertThat(exception.getErrorCode())
                 .isEqualTo(BriefingErrorCode.BRIEFING_MASKING_FAILED);
     }
+
+    @ParameterizedTest
+    @CsvSource({
+            "김하윤, 은, 하윤이는",
+            "김하윤, 이, 하윤이가",
+            "김하윤, 을, 하윤이를",
+            "김하윤, 과, 하윤이와",
+            "김하윤, 이는, 하윤이는",
+            "김하윤, 이가, 하윤이가",
+            "김하윤, 이를, 하윤이를",
+            "김하윤, 이와, 하윤이와",
+            "김하윤, 은(는), 하윤이는",
+            "김하윤, 이(가), 하윤이가",
+            "이서아, 은, 서아는",
+            "이서아, 을, 서아를"
+    })
+    void 잘못된_조사를_아동_호칭에_맞게_보정한다(
+            String fullName, String particle, String expected) {
+
+        String result = personalizer.personalize(PLACEHOLDER + particle, fullName);
+
+        assertThat(result).isEqualTo(expected);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "{childname}",
+            "{child_name}",
+            "{{childName}}",
+            "{ChildName}",
+            "{records}",
+            "{contents}",
+            "{instructions}",
+            "{childName",
+            "childName}"
+    })
+    void 잘못된_자리표시자가_남아있으면_예외가_발생한다(String content) {
+        GeneralException exception = assertThrows(GeneralException.class,
+                () -> personalizer.personalize(content, "김하윤"));
+
+        assertThat(exception.getErrorCode())
+                .isEqualTo(BriefingErrorCode.AI_RESPONSE_FAILED);
+    }
+
+    @Test
+    void 여러_자리표시자의_조사를_각각_보정한다() {
+        String content = PLACEHOLDER + "은 오늘 즐겁게 놀았어요. "
+                + PLACEHOLDER + "이 점심도 잘 먹었어요.";
+
+        String result = personalizer.personalize(content, "김하윤");
+
+        assertThat(result)
+                .isEqualTo("하윤이는 오늘 즐겁게 놀았어요. 하윤이가 점심도 잘 먹었어요.");
+    }
+
+    @Test
+    void 이미_올바른_조사는_그대로_유지한다() {
+        String content = PLACEHOLDER + "는 " + PLACEHOLDER + "의 장난감을 정리했어요.";
+
+        String result = personalizer.personalize(content, "김하윤");
+
+        assertThat(result).isEqualTo("하윤이는 하윤이의 장난감을 정리했어요.");
+    }
 }

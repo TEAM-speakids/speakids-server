@@ -23,10 +23,19 @@ public class BriefingPersonalizer {
     private static final String PARTICLE_PATTERN =
             "은|는|이|가|을|를|과|와|의|도|만|에게|한테|에서|부터|까지|처럼|보다|랑|이랑|로|으로";
 
+    private static final Pattern CHILD_NAME_PATTERN = Pattern.compile(
+            Pattern.quote(CHILD_NAME_PLACEHOLDER)
+                    + "(?:(은\\(는\\)|이\\(가\\)|을\\(를\\)|과\\(와\\)"
+                    + "|이는|이가|이를|이와|은|이|을|과)(?![가-힣]))?"
+    );
+    private static final Pattern INVALID_PLACEHOLDER_PATTERN =
+            Pattern.compile("[{}]|(?i)child[_\\s-]*name");
+
     // Gemini 응답의 자리표시자를 아동 호칭으로 치환
     public String personalize(String content, String fullName) {
 
         if (!content.contains(CHILD_NAME_PLACEHOLDER)) {
+            validatePersonalizedContent(content);
             return content;
         }
 
@@ -34,7 +43,17 @@ public class BriefingPersonalizer {
                 ? createDisplayName(extractGivenName(fullName))
                 : DEFAULT_DISPLAY_NAME;
 
-        return content.replace(CHILD_NAME_PLACEHOLDER, displayName);
+        String personalizedContent = CHILD_NAME_PATTERN.matcher(content)
+                .replaceAll(match -> {
+                    String particle = match.group(1);
+                    String replacement = displayName + normalizeParticle(particle);
+
+                    return Matcher.quoteReplacement(replacement);
+                });
+
+        validatePersonalizedContent(personalizedContent);
+
+        return personalizedContent;
     }
 
     // Gemini 요청 전 아동 이름을 자리표시자로 치환
@@ -133,5 +152,27 @@ public class BriefingPersonalizer {
                 + "(?=(?:이)?(?:" + PARTICLE_PATTERN + "|아|야)?(?![가-힣]))";
 
         return Pattern.compile(regex).matcher(content).find();
+    }
+
+    // 받침이 없는 아동 호칭에 맞게 조사 보정
+    private String normalizeParticle(String particle) {
+        if (particle == null) {
+            return "";
+        }
+
+        return switch (particle) {
+            case "은", "이는", "은(는)" -> "는";
+            case "이", "이가", "이(가)" -> "가";
+            case "을", "이를", "을(를)" -> "를";
+            case "과", "이와", "과(와)" -> "와";
+            default -> particle;
+        };
+    }
+
+    // 개인화 이후 잘못된 자리표시자 잔존 여부 검증
+    private void validatePersonalizedContent(String content) {
+        if (INVALID_PLACEHOLDER_PATTERN.matcher(content).find()) {
+            throw new GeneralException(BriefingErrorCode.AI_RESPONSE_FAILED);
+        }
     }
 }
