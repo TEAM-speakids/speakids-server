@@ -13,11 +13,13 @@ import java.util.regex.Pattern;
 public class BriefingPersonalizer {
 
     private static final int JONGSEONG_COUNT = 28;
+    private static final String CHILD_NAME_PLACEHOLDER = "{childName}";
+    private static final String DEFAULT_DISPLAY_NAME = "아이";
+
     private static final Set<String> COMPOUND_SURNAMES = Set.of(
             "남궁", "황보", "제갈", "선우", "독고", "서문", "사공"
     );
-    private static final String CHILD_NAME_PLACEHOLDER = "{childName}";
-    private static final String DEFAULT_DISPLAY_NAME = "아이";
+
     private static final String PARTICLE_PATTERN =
             "은|는|이|가|을|를|과|와|의|도|만|에게|한테|에서|부터|까지|처럼|보다|랑|이랑|로|으로";
 
@@ -35,7 +37,6 @@ public class BriefingPersonalizer {
         return content.replace(CHILD_NAME_PLACEHOLDER, displayName);
     }
 
-
     // Gemini 요청 전 아동 이름을 자리표시자로 치환
     public String mask(String content, String fullName) {
 
@@ -43,24 +44,25 @@ public class BriefingPersonalizer {
             throw new GeneralException(BriefingErrorCode.BRIEFING_MASKING_FAILED);
         }
 
-        String givenName = extractGivenName(fullName);
+        String normalizedFullName = fullName.strip();
+        String givenName = extractGivenName(normalizedFullName);
         String displayName = createDisplayName(givenName);
-        String namePattern = String.join(
-                "|",
-                Pattern.quote(fullName.strip()),
+
+        String namePattern = String.join("|",
+                Pattern.quote(normalizedFullName),
                 Pattern.quote(displayName),
                 Pattern.quote(givenName)
         );
+
         String regex = "(?<![가-힣])"
                 + "(?:" + namePattern + ")"
                 + "(?=" + PARTICLE_PATTERN + "|\\s|\\p{P}|$)";
 
         Pattern pattern = Pattern.compile(regex);
         Matcher matcher = pattern.matcher(content);
-
         String maskedContent = matcher.replaceAll(CHILD_NAME_PLACEHOLDER);
 
-        validateMaskedContent(maskedContent, fullName.strip(), givenName);
+        validateMaskedContent(maskedContent, fullName, givenName);
 
         return maskedContent;
     }
@@ -103,8 +105,9 @@ public class BriefingPersonalizer {
 
         boolean hasFullName = fullName.length() > 1
                 && maskedContent.contains(fullName);
+        boolean hasGivenName = Pattern.compile(regex).matcher(maskedContent).find();
 
-        if (hasFullName || Pattern.compile(regex).matcher(maskedContent).find()) {
+        if (hasFullName || hasGivenName) {
             throw new GeneralException(BriefingErrorCode.BRIEFING_MASKING_FAILED);
         }
     }
