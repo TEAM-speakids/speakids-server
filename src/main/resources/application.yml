@@ -29,10 +29,10 @@ app:
       시간, 횟수, 양은 그대로 유지하고, 수정된 브리핑 본문만 출력하세요.
 
       [기존 메시지]
-      %s
+      {contents}
 
       [수정 요청사항]
-      %s
+      {instructions}
     
 
     record-extraction-prompt: |-

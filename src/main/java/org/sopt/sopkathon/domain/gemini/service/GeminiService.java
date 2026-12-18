@@ -5,7 +5,9 @@ import org.springframework.ai.google.genai.GoogleGenAiChatModel;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.PropertyPlaceholderHelper;
 
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 @Slf4j
@@ -16,6 +18,8 @@ public class GeminiService {
     private final GoogleGenAiChatModel googleGenAiChatModel;
     private final String summaryPrompt;
     private final String refinePrompt;
+
+    private static final PropertyPlaceholderHelper PLACEHOLDER_HELPER = new PropertyPlaceholderHelper("{", "}");
 
     public GeminiService(
             GoogleGenAiChatModel googleGenAiChatModel,
@@ -32,9 +36,9 @@ public class GeminiService {
         log.info("Starting Gemini briefing generation");
 
         try {
-            String briefing = googleGenAiChatModel.call(
-                    summaryPrompt + "\n\n[돌봄 기록]\n" + records
-            );
+            String prompt = buildPrompt(summaryPrompt, Map.of("records", records));
+            String briefing = googleGenAiChatModel.call(prompt);
+
             log.info("Gemini briefing generation completed ({} ms)",
                     TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start));
             return briefing;
@@ -46,7 +50,17 @@ public class GeminiService {
         }
     }
 
-    public String refine(String content, String instruction) {
-        return googleGenAiChatModel.call(refinePrompt.formatted(content, instruction));
+    public String refine(String contents, String instructions) {
+        String prompt = buildPrompt(refinePrompt, Map.of(
+                "contents", contents,
+                "instructions", instructions
+        ));
+
+        return googleGenAiChatModel.call(prompt);
+    }
+
+    private String buildPrompt(String prompt, Map<String, String> variables) {
+
+        return PLACEHOLDER_HELPER.replacePlaceholders(prompt, variables::get);
     }
 }
