@@ -1,6 +1,6 @@
 package org.sopt.sopkathon.domain.briefing.service;
 
-import org.sopt.sopkathon.global.code.CommonErrorCode;
+import org.sopt.sopkathon.domain.briefing.code.BriefingErrorCode;
 import org.sopt.sopkathon.global.exception.GeneralException;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
@@ -40,7 +40,7 @@ public class BriefingPersonalizer {
     public String mask(String content, String fullName) {
 
         if (!StringUtils.hasText(fullName)) {
-            throw new GeneralException(CommonErrorCode.INTERNAL_SERVER_ERROR);
+            throw new GeneralException(BriefingErrorCode.BRIEFING_MASKING_FAILED);
         }
 
         String givenName = extractGivenName(fullName);
@@ -58,7 +58,11 @@ public class BriefingPersonalizer {
         Pattern pattern = Pattern.compile(regex);
         Matcher matcher = pattern.matcher(content);
 
-        return matcher.replaceAll(CHILD_NAME_PLACEHOLDER);
+        String maskedContent = matcher.replaceAll(CHILD_NAME_PLACEHOLDER);
+
+        validateMaskedContent(maskedContent, fullName.strip(), givenName);
+
+        return maskedContent;
     }
 
     // 한글 종성 유무 판별
@@ -85,5 +89,23 @@ public class BriefingPersonalizer {
         boolean isCompoundSurname = name.length() >= 3 && COMPOUND_SURNAMES.contains(name.substring(0, 2));
 
         return name.substring(isCompoundSurname ? 2 : 1);
+    }
+
+    // 마스킹 후 아동 이름 잔존 여부 검증
+    private void validateMaskedContent(String maskedContent, String fullName, String givenName) {
+
+        String escapedName = Pattern.quote(givenName);
+
+        String regex = givenName.length() == 1
+                ? "(?<![가-힣])" + escapedName
+                + "(?=(?:이)?(?:" + PARTICLE_PATTERN + "|아|야)?(?:[^가-힣]|$))"
+                : escapedName;
+
+        boolean hasFullName = fullName.length() > 1
+                && maskedContent.contains(fullName);
+
+        if (hasFullName || Pattern.compile(regex).matcher(maskedContent).find()) {
+            throw new GeneralException(BriefingErrorCode.BRIEFING_MASKING_FAILED);
+        }
     }
 }
