@@ -103,8 +103,11 @@ class BriefingPersonalizerTest {
             "이봄, 따뜻한 봄 날씨를 즐겼어요.",
             "박별, 밤하늘의 별 이야기를 들었어요."
     })
-    void 일반_단어는_마스킹하지_않는다(String fullName, String content) {
-        assertThat(personalizer.mask(content, fullName))
-                .isEqualTo(content);
+    void 모호한_외자가_포함되면_마스킹_실패(String fullName, String content) {
+        GeneralException exception = assertThrows(GeneralException.class,
+                () -> personalizer.mask(content, fullName));
+
+        assertThat(exception.getErrorCode())
+                .isEqualTo(BriefingErrorCode.BRIEFING_MASKING_FAILED);
     }
 }

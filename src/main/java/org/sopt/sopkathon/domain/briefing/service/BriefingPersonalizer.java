@@ -46,6 +46,9 @@ public class BriefingPersonalizer {
 
         String normalizedFullName = fullName.strip();
         String givenName = extractGivenName(normalizedFullName);
+
+        validateAmbiguousName(content, givenName);
+
         String displayName = createDisplayName(givenName);
 
         String namePattern = String.join("|",
@@ -98,16 +101,42 @@ public class BriefingPersonalizer {
 
         String escapedName = Pattern.quote(givenName);
 
-        String regex = givenName.length() == 1
-                ? "(?<![가-힣])" + escapedName
-                + "(?=(?:이)?(?:" + PARTICLE_PATTERN + "|아|야)?(?:[^가-힣]|$))"
-                : escapedName;
+        boolean hasFullName = fullName.length() > 1 && maskedContent.contains(fullName);
 
-        boolean hasFullName = fullName.length() > 1
-                && maskedContent.contains(fullName);
-        boolean hasGivenName = Pattern.compile(regex).matcher(maskedContent).find();
+        boolean hasGivenName;
+
+        if (givenName.length() == 1) {
+            String standalonePattern = "(?<![가-힣])"
+                    + escapedName
+                    + "(?![가-힣])";
+
+            String withParticlePattern = escapedName
+                    + "(?=(?:이)?(?:" + PARTICLE_PATTERN + "|아|야)(?:[^가-힣]|$))";
+
+            String regex = String.join("|", standalonePattern, withParticlePattern);
+
+            hasGivenName = Pattern.compile(regex).matcher(maskedContent).find();
+        } else {
+            hasGivenName = maskedContent.contains(givenName);
+        }
 
         if (hasFullName || hasGivenName) {
+            throw new GeneralException(BriefingErrorCode.BRIEFING_MASKING_FAILED);
+        }
+    }
+
+    // 일반 단어와 구분하기 어려운 단독 외자 검증
+    private void validateAmbiguousName(String content, String givenName) {
+
+        if (givenName.length() != 1) {
+            return;
+        }
+
+        String regex = "(?<![가-힣])"
+                + Pattern.quote(givenName)
+                + "(?![가-힣])";
+
+        if (Pattern.compile(regex).matcher(content).find()) {
             throw new GeneralException(BriefingErrorCode.BRIEFING_MASKING_FAILED);
         }
     }
