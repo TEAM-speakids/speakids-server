@@ -87,7 +87,10 @@ class BriefingPersonalizerTest {
     @CsvSource({
             "김준, 우리준이는 오늘 즐겁게 놀았어요.",
             "이봄, 우리봄이가 점심을 먹었어요.",
-            "박별, 우리별이는 낮잠을 잤어요."
+            "박별, 우리별이는 낮잠을 잤어요.",
+            "김준, 우리준 오늘 즐겁게 놀았어요.",
+            "이봄, 우리봄 오늘 점심을 먹었어요.",
+            "박별, 우리별 오늘 낮잠을 잤어요."
     })
     void 마스킹_후_이름이_남아있으면_예외_발생(String fullName, String content) {
         GeneralException exception = assertThrows(GeneralException.class,
@@ -95,6 +98,17 @@ class BriefingPersonalizerTest {
 
         assertThat(exception.getErrorCode())
                 .isEqualTo(BriefingErrorCode.BRIEFING_MASKING_FAILED);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "김준, 낮잠 준비를 했어요.",
+            "김준, 기준에 맞게 작성해 주세요.",
+            "이봄, 봄날처럼 따뜻했어요."
+    })
+    void 일반_단어의_일부인_외자는_유지한다(String fullName, String content) {
+        assertThat(personalizer.mask(content, fullName))
+                .isEqualTo(content);
     }
 
     @ParameterizedTest

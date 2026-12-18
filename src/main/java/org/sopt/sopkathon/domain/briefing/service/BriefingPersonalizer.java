@@ -99,26 +99,11 @@ public class BriefingPersonalizer {
     // 마스킹 후 아동 이름 잔존 여부 검증
     private void validateMaskedContent(String maskedContent, String fullName, String givenName) {
 
-        String escapedName = Pattern.quote(givenName);
-
         boolean hasFullName = fullName.length() > 1 && maskedContent.contains(fullName);
 
-        boolean hasGivenName;
-
-        if (givenName.length() == 1) {
-            String standalonePattern = "(?<![가-힣])"
-                    + escapedName
-                    + "(?![가-힣])";
-
-            String withParticlePattern = escapedName
-                    + "(?=(?:이)?(?:" + PARTICLE_PATTERN + "|아|야)(?:[^가-힣]|$))";
-
-            String regex = String.join("|", standalonePattern, withParticlePattern);
-
-            hasGivenName = Pattern.compile(regex).matcher(maskedContent).find();
-        } else {
-            hasGivenName = maskedContent.contains(givenName);
-        }
+        boolean hasGivenName = givenName.length() == 1
+                ? containsSingleCharacterName(maskedContent, givenName)
+                : maskedContent.contains(givenName);
 
         if (hasFullName || hasGivenName) {
             throw new GeneralException(BriefingErrorCode.BRIEFING_MASKING_FAILED);
@@ -139,5 +124,14 @@ public class BriefingPersonalizer {
         if (Pattern.compile(regex).matcher(content).find()) {
             throw new GeneralException(BriefingErrorCode.BRIEFING_MASKING_FAILED);
         }
+    }
+
+    // 조사 생략 및 결합 형태를 포함한 외자 이름 잔존 여부 확인
+    private boolean containsSingleCharacterName(String content, String givenName) {
+
+        String regex = Pattern.quote(givenName)
+                + "(?=(?:이)?(?:" + PARTICLE_PATTERN + "|아|야)?(?![가-힣]))";
+
+        return Pattern.compile(regex).matcher(content).find();
     }
 }
