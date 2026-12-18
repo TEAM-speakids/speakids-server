@@ -21,7 +21,10 @@ public class BriefingPersonalizer {
     );
 
     private static final String PARTICLE_PATTERN =
-            "은|는|이|가|을|를|과|와|의|도|만|에게|한테|에서|부터|까지|처럼|보다|랑|이랑|로|으로";
+            "은|는|이|가|을|를|과|와|의|도|만"
+                    + "|에게서|에게|한테서|한테|에서|부터|까지"
+                    + "|처럼|보다|이랑|랑|으로|로|하고|께서|께"
+                    + "|이라도|라도|조차|마저|밖에|뿐";
 
     private static final Pattern CHILD_NAME_PATTERN = Pattern.compile(
             Pattern.quote(CHILD_NAME_PLACEHOLDER)
@@ -149,7 +152,7 @@ public class BriefingPersonalizer {
     private boolean containsSingleCharacterName(String content, String givenName) {
 
         String regex = Pattern.quote(givenName)
-                + "(?=(?:이)?(?:" + PARTICLE_PATTERN + "|아|야)?(?![가-힣]))";
+                + "(?=(?:이)?(?:" + PARTICLE_PATTERN + "|아|야){0,2}(?![가-힣]))";
 
         return Pattern.compile(regex).matcher(content).find();
     }

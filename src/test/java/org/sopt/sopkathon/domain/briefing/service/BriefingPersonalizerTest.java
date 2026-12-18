@@ -187,4 +187,39 @@ class BriefingPersonalizerTest {
 
         assertThat(result).isEqualTo("하윤이는 하윤이의 장난감을 정리했어요.");
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "하고",
+            "에게서",
+            "한테서",
+            "처럼",
+            "까지",
+            "께서",
+            "조차",
+            "마저"
+    })
+    void 다양한_조사가_붙은_외자를_마스킹한다(String particle) {
+        String content = "준" + particle + " 함께했어요.";
+
+        String result = personalizer.mask(content, "김준");
+
+        assertThat(result).isEqualTo(PLACEHOLDER + particle + " 함께했어요.");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "우리준하고",
+            "우리준에게서",
+            "우리준한테도",
+            "우리준이하고",
+            "우리준까지도"
+    })
+    void 붙여쓴_외자와_복합_조사가_남으면_마스킹에_실패한다(String content) {
+        GeneralException exception = assertThrows(GeneralException.class,
+                () -> personalizer.mask(content, "김준"));
+
+        assertThat(exception.getErrorCode())
+                .isEqualTo(BriefingErrorCode.BRIEFING_MASKING_FAILED);
+    }
 }
