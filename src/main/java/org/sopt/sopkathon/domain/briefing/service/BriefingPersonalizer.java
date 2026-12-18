@@ -62,7 +62,7 @@ public class BriefingPersonalizer {
         Matcher matcher = pattern.matcher(content);
         String maskedContent = matcher.replaceAll(CHILD_NAME_PLACEHOLDER);
 
-        validateMaskedContent(maskedContent, fullName, givenName);
+        validateMaskedContent(maskedContent, normalizedFullName, givenName);
 
         return maskedContent;
     }
