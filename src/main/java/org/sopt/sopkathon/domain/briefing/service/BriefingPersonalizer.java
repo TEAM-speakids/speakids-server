@@ -1,9 +1,13 @@
 package org.sopt.sopkathon.domain.briefing.service;
 
+import org.sopt.sopkathon.global.code.CommonErrorCode;
+import org.sopt.sopkathon.global.exception.GeneralException;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Component
 public class BriefingPersonalizer {
@@ -14,8 +18,10 @@ public class BriefingPersonalizer {
     );
     private static final String CHILD_NAME_PLACEHOLDER = "{childName}";
     private static final String DEFAULT_DISPLAY_NAME = "아이";
+    private static final String PARTICLE_PATTERN =
+            "은|는|이|가|을|를|과|와|의|도|만|에게|한테|에서|부터|까지|처럼|보다|랑|이랑|로|으로";
 
-    // 메서드 조합
+    // Gemini 응답의 자리표시자를 아동 호칭으로 치환
     public String personalize(String content, String fullName) {
 
         if (!content.contains(CHILD_NAME_PLACEHOLDER)) {
@@ -27,6 +33,32 @@ public class BriefingPersonalizer {
                 : DEFAULT_DISPLAY_NAME;
 
         return content.replace(CHILD_NAME_PLACEHOLDER, displayName);
+    }
+
+
+    // Gemini 요청 전 아동 이름을 자리표시자로 치환
+    public String mask(String content, String fullName) {
+
+        if (!StringUtils.hasText(fullName)) {
+            throw new GeneralException(CommonErrorCode.INTERNAL_SERVER_ERROR);
+        }
+
+        String givenName = extractGivenName(fullName);
+        String displayName = createDisplayName(givenName);
+        String namePattern = String.join(
+                "|",
+                Pattern.quote(fullName.strip()),
+                Pattern.quote(displayName),
+                Pattern.quote(givenName)
+        );
+        String regex = "(?<![가-힣])"
+                + "(?:" + namePattern + ")"
+                + "(?=" + PARTICLE_PATTERN + "|\\s|\\p{P}|$)";
+
+        Pattern pattern = Pattern.compile(regex);
+        Matcher matcher = pattern.matcher(content);
+
+        return matcher.replaceAll(CHILD_NAME_PLACEHOLDER);
     }
 
     // 한글 종성 유무 판별
