@@ -4,7 +4,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.google.genai.GoogleGenAiChatModel;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
@@ -13,7 +12,6 @@ import java.util.regex.Pattern;
 
 @Slf4j
 @Service
-@Transactional(readOnly = true)
 public class GeminiService {
 
     private final GoogleGenAiChatModel googleGenAiChatModel;
