@@ -17,7 +17,7 @@ import org.sopt.sopkathon.domain.briefing.dto.request.BriefingRefineRequest;
 import org.sopt.sopkathon.domain.briefing.dto.response.BriefingContentResponse;
 import org.sopt.sopkathon.domain.briefing.repository.BriefingQueryRepository;
 import org.sopt.sopkathon.domain.briefing.repository.BriefingRepository;
-import org.sopt.sopkathon.domain.gemini.service.GeminiService;
+import org.sopt.sopkathon.domain.gemini.client.GeminiClient;
 import org.sopt.sopkathon.domain.kid.domain.Kid;
 import org.sopt.sopkathon.domain.kid.repository.KidRepository;
 import org.sopt.sopkathon.domain.kid.repository.MemberKidRepository;
@@ -91,7 +91,7 @@ class BriefingServiceTest {
     private RecordRepository recordRepository;
 
     @Mock
-    private GeminiService geminiService;
+    private GeminiClient geminiClient;
 
     @Mock
     private Clock clock;
@@ -148,7 +148,7 @@ class BriefingServiceTest {
         assertBriefingException(BriefingErrorCode.NO_CARE_RECORDS,
                 () -> briefingService.createBriefing(MEMBER_ID, createRequest));
 
-        verifyNoInteractions(geminiService);
+        verifyNoInteractions(geminiClient);
     }
 
     @Test
@@ -161,7 +161,7 @@ class BriefingServiceTest {
         assertBriefingException(BriefingErrorCode.KID_NOT_FOUND_OR_NOT_ASSIGNED,
                 () -> briefingService.createBriefing(MEMBER_ID, createRequest));
 
-        verifyNoInteractions(geminiService);
+        verifyNoInteractions(geminiClient);
     }
 
     @Test
@@ -169,14 +169,14 @@ class BriefingServiceTest {
         // given
         Briefing briefing = givenExistingBriefing(CONTENT);
 
-        when(geminiService.refine(MASKED_CONTENT, MASKED_INSTRUCTION))
+        when(geminiClient.refine(MASKED_CONTENT, MASKED_INSTRUCTION))
                 .thenReturn(MASKED_REFINED_CONTENT);
 
         // when
         BriefingContentResponse result = refineBriefing(INSTRUCTION);
 
         // then
-        verify(geminiService).refine(MASKED_CONTENT, MASKED_INSTRUCTION);
+        verify(geminiClient).refine(MASKED_CONTENT, MASKED_INSTRUCTION);
 
         assertThat(result.content()).isEqualTo(REFINED_CONTENT);
         assertThat(briefing.getContent()).isEqualTo(REFINED_CONTENT);
@@ -196,7 +196,7 @@ class BriefingServiceTest {
                 () -> refineBriefing(instruction));
 
         assertThat(briefing.getContent()).isEqualTo(content);
-        verifyNoInteractions(geminiService);
+        verifyNoInteractions(geminiClient);
     }
 
     @ParameterizedTest
@@ -206,7 +206,7 @@ class BriefingServiceTest {
         // given
         Briefing briefing = givenExistingBriefing(CONTENT);
 
-        when(geminiService.refine(MASKED_CONTENT, MASKED_INSTRUCTION))
+        when(geminiClient.refine(MASKED_CONTENT, MASKED_INSTRUCTION))
                 .thenReturn(aiResponse);
 
         // when & then
@@ -218,7 +218,7 @@ class BriefingServiceTest {
         // given
         Briefing briefing = givenExistingBriefing(CONTENT);
 
-        when(geminiService.refine(MASKED_CONTENT, MASKED_INSTRUCTION))
+        when(geminiClient.refine(MASKED_CONTENT, MASKED_INSTRUCTION))
                 .thenThrow(new RuntimeException());
 
         // when & then
@@ -235,7 +235,7 @@ class BriefingServiceTest {
         assertBriefingException(BriefingErrorCode.BRIEFING_NOT_FOUND,
                 () -> refineBriefing(INSTRUCTION));
 
-        verifyNoInteractions(geminiService);
+        verifyNoInteractions(geminiClient);
     }
 
     // 브리핑 생성 공통 설정
@@ -250,7 +250,7 @@ class BriefingServiceTest {
 
         givenCareRecords(List.of(record));
 
-        when(geminiService.ask(anyString())).thenReturn(MASKED_CONTENT);
+        when(geminiClient.ask(anyString())).thenReturn(MASKED_CONTENT);
     }
 
     // 담당 아동 조회 설정

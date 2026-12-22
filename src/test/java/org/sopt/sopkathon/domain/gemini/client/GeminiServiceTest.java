@@ -1,4 +1,4 @@
-package org.sopt.sopkathon.domain.gemini.service;
+package org.sopt.sopkathon.domain.gemini.client;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -22,7 +22,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-class GeminiServiceTest {
+class GeminiClientTest {
 
     private static final String CHILD_NAME_PLACEHOLDER = "{childName}";
     private static final String RECORDS_PLACEHOLDER = "{records}";
@@ -40,7 +40,7 @@ class GeminiServiceTest {
     @Mock
     private GoogleGenAiChatModel chatModel;
 
-    private GeminiService geminiService;
+    private GeminiClient geminiClient;
 
     @BeforeAll
     static void loadPrompts() {
@@ -60,7 +60,7 @@ class GeminiServiceTest {
 
     @BeforeEach
     void setUp() {
-        geminiService = new GeminiService(chatModel, summaryPrompt, refinePrompt);
+        geminiClient = new GeminiClient(chatModel, summaryPrompt, refinePrompt);
     }
 
     @Test
@@ -69,7 +69,7 @@ class GeminiServiceTest {
         givenAiResponse();
 
         // when
-        String result = geminiService.ask(RECORDS);
+        String result = geminiClient.ask(RECORDS);
 
         // then
         String prompt = capturePrompt();
@@ -88,7 +88,7 @@ class GeminiServiceTest {
         givenAiResponse();
 
         // when
-        geminiService.ask(RECORDS);
+        geminiClient.ask(RECORDS);
 
         // then
         assertThat(capturePrompt()).containsOnlyOnce("[돌봄 기록]");
@@ -100,7 +100,7 @@ class GeminiServiceTest {
         givenAiResponse();
 
         // when
-        String result = geminiService.refine(CONTENTS, INSTRUCTIONS);
+        String result = geminiClient.refine(CONTENTS, INSTRUCTIONS);
 
         // then
         String prompt = capturePrompt();
@@ -123,7 +123,7 @@ class GeminiServiceTest {
         String instruction = CHILD_NAME_PLACEHOLDER + "의 활동을 강조해 주세요.";
 
         // when
-        geminiService.refine(CONTENTS, instruction);
+        geminiClient.refine(CONTENTS, instruction);
 
         // then
         assertThat(capturePrompt())
@@ -143,7 +143,7 @@ class GeminiServiceTest {
         givenAiResponse();
 
         // when
-        geminiService.ask(records);
+        geminiClient.ask(records);
 
         // then
         assertThat(capturePrompt())
@@ -158,7 +158,7 @@ class GeminiServiceTest {
 
         // when
         RuntimeException result = assertThrows(RuntimeException.class,
-                () -> geminiService.ask(RECORDS));
+                () -> geminiClient.ask(RECORDS));
 
         // then
         assertThat(result).isSameAs(exception);
@@ -171,7 +171,7 @@ class GeminiServiceTest {
 
         // when
         RuntimeException result = assertThrows(RuntimeException.class,
-                () -> geminiService.refine(CONTENTS, INSTRUCTIONS));
+                () -> geminiClient.refine(CONTENTS, INSTRUCTIONS));
 
         // then
         assertThat(result).isSameAs(exception);
@@ -184,7 +184,7 @@ class GeminiServiceTest {
         String records = RECORDS_PLACEHOLDER + "를 그대로 유지";
 
         // when
-        geminiService.ask(records);
+        geminiClient.ask(records);
 
         // then
         assertThat(capturePrompt()).containsOnlyOnce(records);
@@ -203,7 +203,7 @@ class GeminiServiceTest {
         String instruction = placeholder + "라는 문구를 삭제해 주세요.";
 
         // when
-        geminiService.refine(CONTENTS, instruction);
+        geminiClient.refine(CONTENTS, instruction);
 
         // then
         assertThat(capturePrompt())
@@ -218,7 +218,7 @@ class GeminiServiceTest {
         String contents = CONTENTS + " " + INSTRUCTIONS_PLACEHOLDER;
 
         // when
-        geminiService.refine(contents, INSTRUCTIONS);
+        geminiClient.refine(contents, INSTRUCTIONS);
 
         // then
         assertThat(capturePrompt())

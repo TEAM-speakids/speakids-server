@@ -12,7 +12,7 @@ import org.sopt.sopkathon.domain.briefing.dto.response.BriefingParentResponse;
 import org.sopt.sopkathon.domain.briefing.repository.BriefingQueryRepository;
 import org.sopt.sopkathon.domain.briefing.repository.BriefingRepository;
 import org.sopt.sopkathon.domain.briefing.repository.RecordCount;
-import org.sopt.sopkathon.domain.gemini.service.GeminiService;
+import org.sopt.sopkathon.domain.gemini.client.GeminiClient;
 import org.sopt.sopkathon.domain.kid.domain.Kid;
 import org.sopt.sopkathon.domain.kid.domain.Parent;
 import org.sopt.sopkathon.domain.kid.repository.KidRepository;
@@ -45,7 +45,7 @@ public class BriefingService {
     private final MemberRepository memberRepository;
     private final MemberKidRepository memberKidRepository;
     private final RecordRepository recordRepository;
-    private final GeminiService geminiService;
+    private final GeminiClient geminiClient;
     private final BriefingPersonalizer briefingPersonalizer;
     private final Clock clock;
 
@@ -104,7 +104,7 @@ public class BriefingService {
         String recordsText = records.stream()
                 .map(this::formatCareRecord)
                 .collect(Collectors.joining("\n"));
-        String aiContent = askAi(() -> geminiService.ask(recordsText));
+        String aiContent = askAi(() -> geminiClient.ask(recordsText));
         String content = briefingPersonalizer.personalize(aiContent, kid.getName());
 
         Briefing briefing = briefingRepository.findByKidIdAndBriefingDate(kid.getId(), date)
@@ -137,7 +137,7 @@ public class BriefingService {
         String maskedContent = briefingPersonalizer.mask(briefing.getContent(), fullName);
         String maskedInstruction = briefingPersonalizer.mask(request.instruction(), fullName);
 
-        String aiContent = askAi(() -> geminiService.refine(maskedContent, maskedInstruction));
+        String aiContent = askAi(() -> geminiClient.refine(maskedContent, maskedInstruction));
 
         String refinedContent = briefingPersonalizer.personalize(aiContent, fullName);
 

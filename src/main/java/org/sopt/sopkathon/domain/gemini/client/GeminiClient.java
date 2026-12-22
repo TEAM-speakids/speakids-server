@@ -1,9 +1,9 @@
-package org.sopt.sopkathon.domain.gemini.service;
+package org.sopt.sopkathon.domain.gemini.client;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.google.genai.GoogleGenAiChatModel;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
@@ -11,8 +11,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 @Slf4j
-@Service
-public class GeminiService {
+@Component
+public class GeminiClient {
 
     private final GoogleGenAiChatModel googleGenAiChatModel;
     private final String summaryPrompt;
@@ -21,7 +21,7 @@ public class GeminiService {
     private static final Pattern PLACEHOLDER_PATTERN =
             Pattern.compile("\\{([a-zA-Z][a-zA-Z0-9_]*)}");
 
-    public GeminiService(
+    public GeminiClient(
             GoogleGenAiChatModel googleGenAiChatModel,
             @Value("${app.gemini.summary-prompt}") String summaryPrompt,
             @Value("${app.gemini.refine-prompt}") String refinePrompt
