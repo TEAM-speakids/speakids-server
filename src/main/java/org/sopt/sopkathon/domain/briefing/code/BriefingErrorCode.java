@@ -15,6 +15,9 @@ public enum BriefingErrorCode implements BaseErrorCode {
     // 422
     NO_CARE_RECORDS(HttpStatus.UNPROCESSABLE_CONTENT, "BRIEFING4221", "해당 날짜에 돌봄 기록이 없습니다."),
 
+    // 500
+    BRIEFING_MASKING_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "BRIEFING5001", "브리핑 아동 이름 마스킹에 실패했습니다."),
+
     // 502
     AI_RESPONSE_FAILED(HttpStatus.BAD_GATEWAY, "AI5021", "AI 서버 응답에 실패했습니다.");
 

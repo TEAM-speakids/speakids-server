@@ -12,9 +12,9 @@ import org.sopt.sopkathon.domain.briefing.dto.response.BriefingParentResponse;
 import org.sopt.sopkathon.domain.briefing.repository.BriefingQueryRepository;
 import org.sopt.sopkathon.domain.briefing.repository.BriefingRepository;
 import org.sopt.sopkathon.domain.briefing.repository.RecordCount;
+import org.sopt.sopkathon.domain.gemini.client.GeminiClient;
 import org.sopt.sopkathon.domain.kid.domain.Kid;
 import org.sopt.sopkathon.domain.kid.domain.Parent;
-import org.sopt.sopkathon.domain.gemini.service.GeminiService;
 import org.sopt.sopkathon.domain.kid.repository.KidRepository;
 import org.sopt.sopkathon.domain.kid.repository.MemberKidRepository;
 import org.sopt.sopkathon.domain.kid.repository.ParentRepository;
@@ -29,11 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.Period;
-import java.util.Comparator;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -49,7 +45,8 @@ public class BriefingService {
     private final MemberRepository memberRepository;
     private final MemberKidRepository memberKidRepository;
     private final RecordRepository recordRepository;
-    private final GeminiService geminiService;
+    private final GeminiClient geminiClient;
+    private final BriefingPersonalizer briefingPersonalizer;
     private final Clock clock;
 
     // 일일 브리핑 목록 조회
@@ -107,7 +104,8 @@ public class BriefingService {
         String recordsText = records.stream()
                 .map(this::formatCareRecord)
                 .collect(Collectors.joining("\n"));
-        String content = askAi(() -> geminiService.ask(recordsText));
+        String aiContent = askAi(() -> geminiClient.ask(recordsText));
+        String content = briefingPersonalizer.personalize(aiContent, kid.getName());
 
         Briefing briefing = briefingRepository.findByKidIdAndBriefingDate(kid.getId(), date)
                 .map(existing -> {
@@ -134,7 +132,14 @@ public class BriefingService {
             throw new GeneralException(BriefingErrorCode.BRIEFING_NOT_FOUND);
         }
 
-        String refinedContent = askAi(() -> geminiService.refine(briefing.getContent(), request.instruction()));
+        String fullName = kid.getName();
+
+        String maskedContent = briefingPersonalizer.mask(briefing.getContent(), fullName);
+        String maskedInstruction = briefingPersonalizer.mask(request.instruction(), fullName);
+
+        String aiContent = askAi(() -> geminiClient.refine(maskedContent, maskedInstruction));
+
+        String refinedContent = briefingPersonalizer.personalize(aiContent, fullName);
 
         briefing.updateContent(refinedContent);
         return BriefingContentResponse.of(briefing);
