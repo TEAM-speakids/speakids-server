@@ -18,7 +18,6 @@ import java.util.stream.Stream;
 public class BriefingPersonalizer {
 
     private static final int JONGSEONG_COUNT = 28;
-    private static final int RIEUL_INDEX = 8;
     private static final String CHILD_NAME_PLACEHOLDER = "{childName}";
     private static final String DEFAULT_DISPLAY_NAME = "아이";
 
@@ -82,11 +81,6 @@ public class BriefingPersonalizer {
 
         private String select(String name) {
             char lastChar = name.charAt(name.length() - 1);
-
-            if (this.equals(DIRECTION) && hasFinalConsonant(lastChar)
-                    && (lastChar - '가') % JONGSEONG_COUNT == RIEUL_INDEX) {
-                return vowel;
-            }
 
             return hasFinalConsonant(lastChar) ? consonant : vowel;
         }
